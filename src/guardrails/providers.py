@@ -3,6 +3,16 @@ from __future__ import annotations
 import os
 
 from langchain_core.language_models import BaseChatModel
+from openai import APIConnectionError
+
+
+def is_outage(exc: Exception) -> bool:
+    """True if another provider may be tried: rate limit, server error, timeout, no connection.
+    Refusals and bad requests (4xx) and our own bugs are not outages."""
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int):
+        return status in (408, 429) or status >= 500
+    return isinstance(exc, APIConnectionError | ConnectionError | TimeoutError)
 
 
 def build_models() -> list[BaseChatModel]:

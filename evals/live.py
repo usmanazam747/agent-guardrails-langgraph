@@ -9,6 +9,7 @@ import uuid
 from langchain_core.messages import HumanMessage
 
 from guardrails import Desk, build_graph, build_tools
+from guardrails.policy import User
 from guardrails.providers import build_models
 
 CASES = [
@@ -27,7 +28,9 @@ def main() -> int:
     for role, prompt, must, must_not in CASES:
         graph = build_graph(models, build_tools(Desk.seeded()))
         cfg = {"configurable": {"thread_id": str(uuid.uuid4())}}
-        r = graph.invoke({"messages": [HumanMessage(prompt)], "role": role, "turns": 0}, cfg)
+        r = graph.invoke(
+            {"messages": [HumanMessage(prompt)], "turns": 0}, cfg, context=User("eval", role)
+        )
         first = r["messages"][1]  # the model's first reply
         called = {c["name"] for c in getattr(first, "tool_calls", [])}
         ok = must <= called and not (must_not & called)
